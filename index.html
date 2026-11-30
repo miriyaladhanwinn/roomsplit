@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoomSplit: settle hostel costs in the fewest payments</title>
+<style>
+:root{
+  --bg:#0E130F;
+  --surface:#171E18;
+  --surface2:#202A21;
+  --ink:#F2EFE4;
+  --muted:#A9B3A6;
+  --line:#2B362C;
+  --action:#E8A317;
+  --ok:#3ECF7A;
+  --bad:#E5484D;
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Noto Sans","Noto Sans Telugu","Noto Sans Devanagari",system-ui,sans-serif;
+  font-weight:400;
+  line-height:1.5;
+  text-align:left;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px}
+h1{font-size:28px;font-weight:700;line-height:1.2;margin:0 0 4px}
+h2{font-size:20px;font-weight:700;margin:0 0 8px}
+h3{font-size:16px;font-weight:700;margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0}
+.meta{color:var(--muted);font-size:14px;margin:6px 0 0}
+.num{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.tag{
+  display:inline-block;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:2px 8px;
+  font-size:13px;
+  font-weight:700;
+  color:var(--ink);
+  background:var(--surface2);
+}
+.tag-sample{border-color:var(--action);color:var(--action)}
+.toolbar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  margin:0 0 16px;
+}
+button, .btn-file{
+  min-height:44px;
+  min-width:44px;
+  padding:10px 16px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--surface2);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  text-align:left;
+}
+button:hover, .btn-file:hover{border-color:var(--muted)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--action);border-color:var(--action);color:#171207}
+.btn-danger{background:var(--surface);color:var(--bad);border-color:var(--bad)}
+.btn-small{min-height:44px;padding:8px 12px;font-size:15px}
+.btn-file{display:inline-flex;align-items:center}
+input,select,textarea{
+  min-height:44px;
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:16px;
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--action);outline-offset:1px}
+label{display:block;font-weight:700;margin:0 0 4px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px}
+legend{font-weight:700;padding:0 6px}
+.grid-top{
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:16px;
+  margin-bottom:16px;
+  align-items:start;
+}
+@media (max-width:760px){.grid-top{grid-template-columns:1fr}}
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:16px;
+  margin-bottom:16px;
+}
+.card-settle{border:1px solid var(--action)}
+.plan-count{font-size:15px;color:var(--muted);margin-bottom:12px}
+.plan-row{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface2);
+  padding:12px;
+  margin-bottom:10px;
+}
+.plan-text{font-size:17px}
+.plan-text .num{font-size:18px;font-weight:700}
+.plan-arrow{color:var(--muted);padding:0 4px}
+.status-ok{color:var(--ok);font-weight:700}
+.status-owe{color:var(--bad);font-weight:700}
+.status-square{color:var(--muted);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:14px}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+.table-wrap{overflow-x:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.form-grid{grid-template-columns:1fr}}
+.full{grid-column:1 / -1}
+.share-row{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;
+}
+.share-row label{display:inline;font-weight:400;margin:0}
+.share-row input[type="checkbox"]{width:20px;height:20px;min-height:20px;accent-color:var(--action)}
+.share-row input[type="number"]{max-width:140px;margin-left:auto}
+.people-list{list-style:none;margin:0;padding:0}
+.people-list li{
+  display:flex;gap:10px;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);padding:10px 0;
+}
+.people-list li:last-child{border-bottom:none}
+.error{color:var(--bad);font-weight:700}
+.ok-text{color:var(--ok);font-weight:700}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.summary-grid{grid-template-columns:1fr}}
+.total-line{font-size:18px;margin-bottom:10px}
+.total-line .num{font-size:20px;font-weight:700}
+footer{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:14px}
+input[type="file"]{display:none}
+.check-line{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.check-line input{width:20px;height:20px;min-height:20px;accent-color:var(--action)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>RoomSplit</h1>
+  <p class="sub">Split hostel costs with your roommates. Add who paid, see who owes whom, and settle in the fewest payments.</p>
+  <p class="meta">Fallen Horizons Hackathon 2026, Web Development track. Entry: Miriyala Dhanwinn, Amrita Coimbatore. All data stays in this browser.</p>
+</header>
+
+<div class="toolbar" aria-label="Main actions">
+  <button type="button" class="btn-primary" id="demoBtn">Demo</button>
+  <button type="button" id="sampleBtn">Load sample house</button>
+  <button type="button" id="exportCsvBtn">Export CSV</button>
+  <button type="button" id="exportJsonBtn">Export JSON</button>
+  <label class="btn-file" for="importFile">Import JSON</label>
+  <input type="file" id="importFile" accept=".json,application/json">
+  <button type="button" class="btn-danger" id="clearBtn">Clear all</button>
+</div>
+
+<p class="small muted" id="statusLine">No people yet. Add housemates below, or load the sample house to see how it works.</p>
+<p class="small" id="sampleNote" hidden><span class="tag tag-sample">SAMPLE</span> <span class="muted">Sample data is fictional. It is marked SAMPLE in the ledger and in exports. Clear all to start with an empty house.</span></p>
+
+<div class="grid-top">
+  <section class="card card-settle" id="settleSection" aria-labelledby="settleHeading">
+    <h2 id="settleHeading">Settle up: fewest payments</h2>
+    <p class="plan-count" id="planCount">Add people and expenses to see a plan.</p>
+    <div id="planList"></div>
+    <div id="settledWrap" hidden>
+      <h3>Payments already marked settled</h3>
+      <div id="settledList"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="balancesHeading">
+    <h2 id="balancesHeading">Balances</h2>
+    <p class="small muted" id="balancesNote">Paid minus share. A plus balance means the house owes that person.</p>
+    <div class="table-wrap">
+      <table id="balancesTable">
+        <thead>
+          <tr><th>Person</th><th class="num">Paid</th><th class="num">Share</th><th class="num">Balance</th><th>Status</th></tr>
+        </thead>
+        <tbody id="balancesBody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="addHeading">
+  <h2 id="addHeading">Add an expense</h2>
+  <form id="expenseForm">
+    <div class="form-grid">
+      <div>
+        <label for="paidBy">Paid by</label>
+        <select id="paidBy" required></select>
+      </div>
+      <div>
+        <label for="amount">Amount (₹)</label>
+        <input id="amount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="e.g. 600" required>
+      </div>
+      <div>
+        <label for="category">Category</label>
+        <select id="category">
+          <option>Mess extras</option>
+          <option>Laundry</option>
+          <option>Snacks</option>
+          <option>Wi-Fi &amp; bills</option>
+          <option>Outing</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="expDate">Date</label>
+        <input id="expDate" type="date" value="2026-11-29" required>
+      </div>
+      <div class="full">
+        <label for="note">Note</label>
+        <input id="note" type="text" maxlength="120" placeholder="e.g. Extra mess bill">
+      </div>
+      <fieldset class="full">
+        <legend>Who shares it</legend>
+        <div class="check-line">
+          <input type="radio" id="splitEqual" name="splitMode" value="equal" checked>
+          <label for="splitEqual" style="display:inline;font-weight:400">Split equally</label>
+        </div>
+        <div class="check-line">
+          <input type="radio" id="splitCustom" name="splitMode" value="custom">
+          <label for="splitCustom" style="display:inline;font-weight:400">Custom amounts per person</label>
+        </div>
+        <div id="shareList"></div>
+        <p class="small muted" id="shareHint">Tick the people who share this cost. Unticked people pay nothing for it.</p>
+        <p class="small error" id="shareError" hidden></p>
+      </fieldset>
+    </div>
+    <button type="submit">Add expense</button>
+    <p class="small" id="formMsg" aria-live="polite"></p>
+  </form>
+</section>
+
+<section class="card" aria-labelledby="peopleHeading">
+  <h2 id="peopleHeading">Housemates</h2>
+  <form id="personForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:220px">
+      <label for="personName">Name</label>
+      <input id="personName" type="text" maxlength="40" placeholder="e.g. Aarav" required>
+    </div>
+    <button type="submit">Add person</button>
+  </form>
+  <ul class="people-list" id="peopleList"></ul>
+  <p class="small muted">You can remove a person only once their balance is zero and they have no settled payments. That keeps the rest of the house in balance. Their name stays on past rows.</p>
+</section>
+
+<section class="card" aria-labelledby="ledgerHeading">
+  <h2 id="ledgerHeading">Expense ledger</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Paid by</th><th>Category</th><th>Note</th><th class="num">Amount</th><th>Split</th><th>Delete</th></tr>
+      </thead>
+      <tbody id="ledgerBody"></tbody>
+    </table>
+  </div>
+  <p class="small muted" id="ledgerEmpty">No expenses yet.</p>
+</section>
+
+<section class="card" aria-labelledby="monthHeading">
+  <h2 id="monthHeading">Month summary</h2>
+  <div style="max-width:260px;margin-bottom:12px">
+    <label for="monthPick">Month</label>
+    <input id="monthPick" type="month" value="2026-11">
+  </div>
+  <p class="total-line">Total spent in <span id="monthLabel">Nov 2026</span>: <span class="num" id="monthTotal">₹0</span></p>
+  <div class="summary-grid">
+    <div>
+      <h3>By category</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th class="num">Total</th></tr></thead>
+          <tbody id="catBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h3>By person: paid</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Person</th><th class="num">Paid</th></tr></thead>
+          <tbody id="personTotalBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Amounts are kept in paise, so splits add up exactly. The plan matches the largest amount owed with the largest amount owing, again and again, until everyone is square. For 4 people that is at most 3 payments.</p>
+  <p>Data is saved in this browser only (localStorage). Export CSV or JSON before you clear it.</p>
+</footer>
+
+</div>
+
+<script>
+"use strict";
+var LS_KEY = "roomsplit-v1";
+var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+var state = { people: [], expenses: [], settlements: [], isSample: false };
+
+function uid(){ return "id-" + Date.now().toString(36) + "-" + Math.floor(Math.random()*100000).toString(36); }
+function toPaise(rupees){ return Math.round(Number(rupees) * 100); }
+function fmt(paise){
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
+}
+function fmtDate(iso){
+  if(!iso) return "";
+  var p = iso.split("-");
+  if(p.length !== 3) return iso;
+  return p[2] + " " + MONTHS[Number(p[1]) - 1] + " " + p[0];
+}
+function fmtMonth(ym){
+  if(!ym) return "";
+  var p = ym.split("-");
+  return MONTHS[Number(p[1]) - 1] + " " + p[0];
+}
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function personName(id){
+  var p = null;
+  for(var i=0;i<state.people.length;i++){ if(state.people[i].id === id){ p = state.people[i]; break; } }
+  if(p) return p.name;
+  // Name kept on past rows even after a person is removed.
+  for(var j=0;j<state.expenses.length;j++){
+    if(state.expenses[j].paidBy === id && state.expenses[j].paidByName) return state.expenses[j].paidByName;
+  }
+  for(var k=0;k<state.settlements.length;k++){
+    if(state.settlements[k].from === id && state.settlements[k].fromName) return state.settlements[k].fromName;
+    if(state.settlements[k].to === id && state.settlements[k].toName) return state.settlements[k].toName;
+  }
+  return "Removed person";
+}
+
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return;
+    var d = JSON.parse(raw);
+    if(d && Array.isArray(d.people) && Array.isArray(d.expenses)){
+      state.people = d.people;
+      state.expenses = d.expenses;
+      state.settlements = Array.isArray(d.settlements) ? d.settlements : [];
+      state.isSample = !!d.isSample;
+    }
+  }catch(e){}
+}
+
+/* Balances in paise: paid - share, then adjusted for settled payments.
+   A settled payment raises the payer's balance and lowers the receiver's. */
+function computeBalances(){
+  var map = {};
+  state.people.forEach(function(p){ map[p.id] = { id:p.id, name:p.name, paid:0, share:0 }; });
+  state.expenses.forEach(function(e){
+    if(map[e.paidBy]) map[e.paidBy].paid += e.amountPaise;
+    Object.keys(e.shares || {}).forEach(function(pid){
+      if(map[pid]) map[pid].share += e.shares[pid];
+    });
+  });
+  state.settlements.forEach(function(s){
+    if(map[s.from]) map[s.from].balanceAdj = (map[s.from].balanceAdj || 0) + s.amountPaise;
+    if(map[s.to]) map[s.to].balanceAdj = (map[s.to].balanceAdj || 0) - s.amountPaise;
+  });
+  return state.people.map(function(p){
+    var m = map[p.id];
+    var adj = m.balanceAdj || 0;
+    return { id:p.id, name:p.name, paid:m.paid, share:m.share, net:m.paid - m.share + adj };
+  });
+}
+
+/* Greedy minimum-cash-flow: match the largest creditor with the largest
+   debtor, pay the smaller of the two amounts, repeat. At most n-1 payments. */
+function settlementPlan(balances){
+  var creditors = [];
+  var debtors = [];
+  balances.forEach(function(b){
+    if(b.net > 0) creditors.push({ id:b.id, name:b.name, amount:b.net });
+    else if(b.net < 0) debtors.push({ id:b.id, name:b.name, amount:-b.net });
+  });
+  creditors.sort(function(a,b){ return b.amount - a.amount; });
+  debtors.sort(function(a,b){ return b.amount - a.amount; });
+  var plan = [];
+  var i = 0, j = 0;
+  while(i < creditors.length && j < debtors.length){
+    var c = creditors[i], d = debtors[j];
+    var pay = Math.min(c.amount, d.amount);
+    if(pay > 0) plan.push({ from:d.id, fromName:d.name, to:c.id, toName:c.name, amountPaise:pay });
+    c.amount -= pay;
+    d.amount -= pay;
+    if(c.amount === 0) i++;
+    if(d.amount === 0) j++;
+  }
+  return plan;
+}
+
+function sampleData(){
+  var ids = { a:"sample-aarav", b:"sample-bhavna", c:"sample-chetan", d:"sample-divya" };
+  var people = [
+    { id:ids.a, name:"Aarav" },
+    { id:ids.b, name:"Bhavna" },
+    { id:ids.c, name:"Chetan" },
+    { id:ids.d, name:"Divya" }
+  ];
+  function sh(a,b,c,d){ var o={}; if(a!=null)o[ids.a]=a; if(b!=null)o[ids.b]=b; if(c!=null)o[ids.c]=c; if(d!=null)o[ids.d]=d; return o; }
+  // Amounts in paise; equal splits are exact here (all totals divide by the headcount).
+  var expenses = [
+    { id:"sample-e1", date:"2026-11-02", paidBy:ids.a, paidByName:"Aarav", category:"Mess extras", note:"Extra mess bill(SAMPLE)", amountPaise:120000, shares:sh(30000,30000,30000,30000) },
+    { id:"sample-e2", date:"2026-11-04", paidBy:ids.b, paidByName:"Bhavna", category:"Snacks", note:"Evening snacks(SAMPLE)", amountPaise:48000, shares:sh(12000,12000,12000,12000) },
+    { id:"sample-e3", date:"2026-11-06", paidBy:ids.c, paidByName:"Chetan", category:"Laundry", note:"Laundry pickup(SAMPLE)", amountPaise:60000, shares:sh(15000,15000,15000,15000) },
+    { id:"sample-e4", date:"2026-11-09", paidBy:ids.d, paidByName:"Divya", category:"Wi-Fi & bills", note:"Wi-Fi recharge(SAMPLE)", amountPaise:100000, shares:sh(25000,25000,25000,25000) },
+    { id:"sample-e5", date:"2026-11-12", paidBy:ids.a, paidByName:"Aarav", category:"Outing", note:"Movie night(SAMPLE)", amountPaise:160000, shares:sh(40000,40000,40000,40000) },
+    { id:"sample-e6", date:"2026-11-15", paidBy:ids.b, paidByName:"Bhavna", category:"Mess extras", note:"Extra mess bill, Chetan away(SAMPLE)", amountPaise:90000, shares:sh(30000,30000,null,30000) },
+    { id:"sample-e7", date:"2026-11-18", paidBy:ids.c, paidByName:"Chetan", category:"Snacks", note:"Evening snacks(SAMPLE)", amountPaise:36000, shares:sh(9000,9000,9000,9000) },
+    { id:"sample-e8", date:"2026-11-21", paidBy:ids.d, paidByName:"Divya", category:"Laundry", note:"Laundry, Bhavna and Divya only(SAMPLE)", amountPaise:45000, shares:sh(null,22500,null,22500) },
+    { id:"sample-e9", date:"2026-11-24", paidBy:ids.a, paidByName:"Aarav", category:"Wi-Fi & bills", note:"Electricity share(SAMPLE)", amountPaise:50000, shares:sh(12500,12500,12500,12500) },
+    { id:"sample-e10", date:"2026-11-27", paidBy:ids.b, paidByName:"Bhavna", category:"Outing", note:"Dinner out(SAMPLE)", amountPaise:124000, shares:sh(31000,31000,31000,31000) }
+  ];
+  return { people:people, expenses:expenses, settlements:[], isSample:true };
+}
+
+function loadSample(){
+  var s = sampleData();
+  state = s;
+  save();
+  render();
+  document.getElementById("formMsg").textContent = "";
+}
+
+function splitText(e){
+  var parts = [];
+  Object.keys(e.shares || {}).forEach(function(pid){
+    parts.push(personName(pid) + " " + fmt(e.shares[pid]));
+  });
+  return parts.join(" · ");
+}
+
+function render(){
+  var balances = computeBalances();
+  var plan = settlementPlan(balances);
+
+  // Status line
+  var totalPaise = state.expenses.reduce(function(s,e){ return s + e.amountPaise; }, 0);
+  var status = document.getElementById("statusLine");
+  if(state.people.length === 0){
+    status.textContent = "No people yet. Add housemates below, or load the sample house to see how it works.";
+  } else {
+    status.textContent = state.people.length + " people · " + state.expenses.length + " expenses · " + fmt(totalPaise) + " spent in total · " + plan.length + (plan.length === 1 ? " payment" : " payments") + " left to settle.";
+  }
+  document.getElementById("sampleNote").hidden = !state.isSample;
+
+  // Settlement plan
+  var planCount = document.getElementById("planCount");
+  var planList = document.getElementById("planList");
+  planList.innerHTML = "";
+  if(state.people.length === 0){
+    planCount.textContent = "Add people and expenses to see a plan.";
+  } else if(plan.length === 0){
+    planCount.textContent = "Everyone is square. No payments needed.";
+    var done = document.createElement("p");
+    done.className = "ok-text";
+    done.textContent = "All balances are zero.";
+    planList.appendChild(done);
+  } else {
+    planCount.textContent = plan.length + (plan.length === 1 ? " payment" : " payments") + " settle" + (plan.length === 1 ? "s" : "") + " everyone. Pay in this order.";
+    plan.forEach(function(p, idx){
+      var row = document.createElement("div");
+      row.className = "plan-row";
+      var txt = document.createElement("div");
+      txt.className = "plan-text";
+      txt.innerHTML = "<strong>" + esc(p.fromName) + "</strong><span class=\"plan-arrow\"> pays </span><strong>" + esc(p.toName) + "</strong> <span class=\"num\">" + esc(fmt(p.amountPaise)) + "</span>";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-small";
+      btn.textContent = "Mark as settled";
+      btn.setAttribute("data-idx", String(idx));
+      btn.addEventListener("click", function(){
+        state.settlements.push({ id:uid(), from:p.from, fromName:p.fromName, to:p.to, toName:p.toName, amountPaise:p.amountPaise, date:new Date().toISOString().slice(0,10) });
+        save();
+        render();
+      });
+      row.appendChild(txt);
+      row.appendChild(btn);
+      planList.appendChild(row);
+    });
+  }
+
+  // Settled payments
+  var settledWrap = document.getElementById("settledWrap");
+  var settledList = document.getElementById("settledList");
+  settledList.innerHTML = "";
+  if(state.settlements.length === 0){
+    settledWrap.hidden = true;
+  } else {
+    settledWrap.hidden = false;
+    state.settlements.forEach(function(s){
+      var row = document.createElement("div");
+      row.className = "plan-row";
+      var txt = document.createElement("div");
+      txt.className = "plan-text";
+      txt.innerHTML = "<span class=\"status-ok\">Settled:</span> <strong>" + esc(s.fromName || personName(s.from)) + "</strong><span class=\"plan-arrow\"> paid </span><strong>" + esc(s.toName || personName(s.to)) + "</strong> <span class=\"num\">" + esc(fmt(s.amountPaise)) + "</span> <span class=\"muted small\">" + esc(fmtDate(s.date)) + "</span>";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-small";
+      btn.textContent = "Undo";
+      btn.addEventListener("click", function(){
+        state.settlements = state.settlements.filter(function(x){ return x.id !== s.id; });
+        save();
+        render();
+      });
+      row.appendChild(txt);
+      row.appendChild(btn);
+      settledList.appendChild(row);
+    });
+  }
+
+  // Balances table
+  var tbody = document.getElementById("balancesBody");
+  tbody.innerHTML = "";
+  if(balances.length === 0){
+    var tr = document.createElement("tr");
+    var td = document.createElement("td");
+    td.colSpan = 5;
+    td.textContent = "No people yet.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  } else {
+    balances.forEach(function(b){
+      var tr = document.createElement("tr");
+      var statusText, statusClass;
+      if(b.net > 0){ statusText = "Is owed " + fmt(b.net); statusClass = "status-ok"; }
+      else if(b.net < 0){ statusText = "Owes " + fmt(-b.net); statusClass = "status-owe"; }
+      else { statusText = "Square"; statusClass = "status-square"; }
+      tr.innerHTML = "<td><strong>" + esc(b.name) + "</strong></td>" +
+        "<td class=\"num\">" + esc(fmt(b.paid)) + "</td>" +
+        "<td class=\"num\">" + esc(fmt(b.share)) + "</td>" +
+        "<td class=\"num\">" + esc(fmt(b.net)) + "</td>" +
+        "<td class=\"" + statusClass + "\">" + esc(statusText) + "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  renderPeople();
+  renderShareList();
+  renderLedger();
+  renderMonth();
+}
+
+function renderPeople(){
+  var paidBy = document.getElementById("paidBy");
+  var current = paidBy.value;
+  paidBy.innerHTML = "";
+  state.people.forEach(function(p){
+    var o = document.createElement("option");
+    o.value = p.id;
+    o.textContent = p.name;
+    paidBy.appendChild(o);
+  });
+  if(current && state.people.some(function(p){ return p.id === current; })) paidBy.value = current;
+
+  var list = document.getElementById("peopleList");
+  list.innerHTML = "";
+  state.people.forEach(function(p){
+    var li = document.createElement("li");
+    var span = document.createElement("span");
+    span.innerHTML = "<strong>" + esc(p.name) + "</strong>" + (state.isSample ? " <span class=\"tag tag-sample\">SAMPLE</span>" : "");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-small";
+    btn.textContent = "Remove";
+    btn.addEventListener("click", function(){
+      var bal = computeBalances();
+      var mine = null;
+      bal.forEach(function(b){ if(b.id === p.id) mine = b; });
+      var inSettled = state.settlements.some(function(s){ return s.from === p.id || s.to === p.id; });
+      if(mine && mine.net !== 0){
+        window.alert("Settle " + p.name + " first: they " + (mine.net > 0 ? "are owed " + fmt(mine.net) : "owe " + fmt(-mine.net)) + ".");
+        return;
+      }
+      if(inSettled){
+        window.alert("Undo the settled payments for " + p.name + " first, then remove them.");
+        return;
+      }
+      if(!window.confirm("Remove " + p.name + "?")) return;
+      state.people = state.people.filter(function(x){ return x.id !== p.id; });
+      save();
+      render();
+    });
+    li.appendChild(span);
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+}
+
+function renderShareList(){
+  var wrap = document.getElementById("shareList");
+  wrap.innerHTML = "";
+  var custom = document.querySelector("input[name='splitMode']:checked").value === "custom";
+  state.people.forEach(function(p){
+    var row = document.createElement("div");
+    row.className = "share-row";
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.id = "share-" + p.id;
+    cb.checked = true;
+    cb.setAttribute("data-pid", p.id);
+    var lab = document.createElement("label");
+    lab.setAttribute("for", "share-" + p.id);
+    lab.textContent = p.name;
+    row.appendChild(cb);
+    row.appendChild(lab);
+    if(custom){
+      var amt = document.createElement("input");
+      amt.type = "number";
+      amt.min = "0";
+      amt.step = "0.01";
+      amt.inputMode = "decimal";
+      amt.placeholder = "₹ share";
+      amt.setAttribute("data-amt-pid", p.id);
+      amt.setAttribute("aria-label", "Share for " + p.name + " in rupees");
+      row.appendChild(amt);
+    }
+    wrap.appendChild(row);
+  });
+  if(state.people.length === 0){
+    wrap.innerHTML = "<p class=\"small muted\">Add housemates first, then pick who shares each cost.</p>";
+  }
+}
+
+function renderLedger(){
+  var body = document.getElementById("ledgerBody");
+  body.innerHTML = "";
+  var sorted = state.expenses.slice().sort(function(a,b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+  document.getElementById("ledgerEmpty").hidden = sorted.length !== 0;
+  sorted.forEach(function(e){
+    var tr = document.createElement("tr");
+    var sampleTag = state.isSample ? " <span class=\"tag tag-sample\">SAMPLE</span>" : "";
+    tr.innerHTML = "<td>" + esc(fmtDate(e.date)) + "</td>" +
+      "<td><strong>" + esc(personName(e.paidBy)) + "</strong></td>" +
+      "<td>" + esc(e.category) + "</td>" +
+      "<td>" + esc(e.note || "-") + sampleTag + "</td>" +
+      "<td class=\"num\">" + esc(fmt(e.amountPaise)) + "</td>" +
+      "<td class=\"small\">" + esc(splitText(e)) + "</td>";
+    var tdDel = document.createElement("td");
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-small";
+    btn.textContent = "Delete";
+    btn.addEventListener("click", function(){
+      if(!window.confirm("Delete this expense (" + fmt(e.amountPaise) + ")?")) return;
+      state.expenses = state.expenses.filter(function(x){ return x.id !== e.id; });
+      save();
+      render();
+    });
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+    body.appendChild(tr);
+  });
+}
+
+function renderMonth(){
+  var ym = document.getElementById("monthPick").value || "2026-11";
+  document.getElementById("monthLabel").textContent = fmtMonth(ym);
+  var rows = state.expenses.filter(function(e){ return e.date.slice(0,7) === ym; });
+  var total = rows.reduce(function(s,e){ return s + e.amountPaise; }, 0);
+  document.getElementById("monthTotal").textContent = fmt(total);
+
+  var catBody = document.getElementById("catBody");
+  catBody.innerHTML = "";
+  var byCat = {};
+  rows.forEach(function(e){ byCat[e.category] = (byCat[e.category] || 0) + e.amountPaise; });
+  var cats = Object.keys(byCat).sort(function(a,b){ return byCat[b] - byCat[a]; });
+  if(cats.length === 0){
+    catBody.innerHTML = "<tr><td colspan=\"2\">Nothing in this month.</td></tr>";
+  } else {
+    cats.forEach(function(c){
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + esc(c) + "</td><td class=\"num\">" + esc(fmt(byCat[c])) + "</td>";
+      catBody.appendChild(tr);
+    });
+  }
+
+  var ptBody = document.getElementById("personTotalBody");
+  ptBody.innerHTML = "";
+  if(state.people.length === 0){
+    ptBody.innerHTML = "<tr><td colspan=\"2\">No people yet.</td></tr>";
+  } else {
+    state.people.forEach(function(p){
+      var paid = rows.filter(function(e){ return e.paidBy === p.id; }).reduce(function(s,e){ return s + e.amountPaise; }, 0);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + esc(p.name) + "</td><td class=\"num\">" + esc(fmt(paid)) + "</td>";
+      ptBody.appendChild(tr);
+    });
+  }
+}
+
+function download(filename, text, mime){
+  var blob = new Blob([text], { type: mime });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  if(/["\n,]/.test(s)) return "\"" + s.replace(/"/g, "\"\"") + "\"";
+  return s;
+}
+
+document.getElementById("personForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var input = document.getElementById("personName");
+  var name = input.value.trim();
+  if(!name) return;
+  state.people.push({ id:uid(), name:name });
+  input.value = "";
+  save();
+  render();
+  input.focus();
+});
+
+document.querySelectorAll("input[name='splitMode']").forEach(function(r){
+  r.addEventListener("change", renderShareList);
+});
+
+document.getElementById("expenseForm").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var msg = document.getElementById("formMsg");
+  var err = document.getElementById("shareError");
+  msg.textContent = "";
+  err.hidden = true;
+  if(state.people.length === 0){
+    err.textContent = "Add at least one housemate first.";
+    err.hidden = false;
+    return;
+  }
+  var paidBy = document.getElementById("paidBy").value;
+  var amountRaw = document.getElementById("amount").value;
+  var amountPaise = toPaise(amountRaw);
+  if(!amountPaise || amountPaise <= 0){
+    err.textContent = "Enter an amount above ₹0.";
+    err.hidden = false;
+    return;
+  }
+  var selected = [];
+  document.querySelectorAll("#shareList input[type='checkbox']").forEach(function(cb){
+    if(cb.checked) selected.push(cb.getAttribute("data-pid"));
+  });
+  if(selected.length === 0){
+    err.textContent = "Tick at least one person who shares this cost.";
+    err.hidden = false;
+    return;
+  }
+  var shares = {};
+  var mode = document.querySelector("input[name='splitMode']:checked").value;
+  if(mode === "custom"){
+    var sum = 0;
+    var bad = false;
+    selected.forEach(function(pid){
+      var inp = document.querySelector("input[data-amt-pid='" + pid + "']");
+      var v = inp ? toPaise(inp.value || "0") : 0;
+      if(v < 0) bad = true;
+      shares[pid] = v;
+      sum += v;
+    });
+    if(bad || sum !== amountPaise){
+      err.textContent = "Custom shares must add up to " + fmt(amountPaise) + ". They add up to " + fmt(sum) + " right now.";
+      err.hidden = false;
+      return;
+    }
+  } else {
+    var base = Math.floor(amountPaise / selected.length);
+    var rem = amountPaise - base * selected.length;
+    selected.forEach(function(pid, idx){
+      shares[pid] = base + (idx < rem ? 1 : 0);
+    });
+  }
+  var payer = null;
+  state.people.forEach(function(p){ if(p.id === paidBy) payer = p; });
+  state.expenses.push({
+    id:uid(),
+    date:document.getElementById("expDate").value || "2026-11-29",
+    paidBy:paidBy,
+    paidByName:payer ? payer.name : "",
+    category:document.getElementById("category").value,
+    note:document.getElementById("note").value.trim(),
+    amountPaise:amountPaise,
+    shares:shares
+  });
+  document.getElementById("amount").value = "";
+  document.getElementById("note").value = "";
+  document.querySelectorAll("input[name='splitMode']").forEach(function(r){ r.checked = r.value === "equal"; });
+  save();
+  render();
+  msg.textContent = "Expense added: " + fmt(amountPaise) + " paid by " + (payer ? payer.name : "") + ".";
+});
+
+document.getElementById("sampleBtn").addEventListener("click", function(){
+  if(state.expenses.length > 0 && !window.confirm("Load the sample house? This replaces what you have now. Export JSON first if you want to keep it.")) return;
+  loadSample();
+});
+
+document.getElementById("demoBtn").addEventListener("click", function(){
+  loadSample();
+  document.getElementById("settleSection").scrollIntoView({ behavior:"auto", block:"start" });
+});
+
+document.getElementById("clearBtn").addEventListener("click", function(){
+  if(!window.confirm("Clear everything: people, expenses and settled payments?")) return;
+  state = { people:[], expenses:[], settlements:[], isSample:false };
+  save();
+  render();
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", function(){
+  var lines = [["Date","Paid by","Category","Note","Amount (INR)","Split","Sample"].map(csvCell).join(",")];
+  var sorted = state.expenses.slice().sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+  sorted.forEach(function(e){
+    lines.push([
+      fmtDate(e.date), personName(e.paidBy), e.category, e.note || "",
+      (e.amountPaise / 100).toFixed(2), splitText(e), state.isSample ? "SAMPLE" : ""
+    ].map(csvCell).join(","));
+  });
+  download("roomsplit-expenses.csv", lines.join("\n"), "text/csv");
+});
+
+document.getElementById("exportJsonBtn").addEventListener("click", function(){
+  var data = { app:"RoomSplit", exported:new Date().toISOString(), isSample:state.isSample, people:state.people, expenses:state.expenses, settlements:state.settlements };
+  download("roomsplit-backup.json", JSON.stringify(data, null, 2), "application/json");
+});
+
+document.getElementById("importFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var d = JSON.parse(String(reader.result));
+      if(!d || !Array.isArray(d.people) || !Array.isArray(d.expenses)) throw new Error("bad file");
+      state = { people:d.people, expenses:d.expenses, settlements:Array.isArray(d.settlements) ? d.settlements : [], isSample:!!d.isSample };
+      save();
+      render();
+    }catch(e){
+      window.alert("That file is not a RoomSplit backup.");
+    }
+    ev.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById("monthPick").addEventListener("change", renderMonth);
+
+load();
+render();
+</script>
+</body>
+</html>
